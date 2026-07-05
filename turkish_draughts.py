@@ -116,33 +116,64 @@ class TurkishDraughtsGame:
     def get_all_legal_moves(self, player):
         """
         Tüm yasal hamleleri döndürür.
-        Zorunlu alma kuralı kaldırıldı.
+        Türk Daması kuralı: Alma (yeme) zorunludur ve mümkün olan en fazla
+        taşı alan hamle(ler) oynanmalıdır. Alma yoksa normal hamleler döner.
         """
-        possible_moves = {} # {(r, c): [Move objects...]}
-        
         # Eğer zincirleme hamle zorunluluğu varsa, sadece o taşa bak
         if self.chain_piece:
             r, c = self.chain_piece
             piece = self.board[r][c]
             moves, is_capture = self.get_moves_for_piece(r, c, piece)
-            # Zincir durumunda sadece yeme hamleleri geçerlidir
-            if is_capture:
-                capture_moves = [m for m in moves if m['captured']]
-                return {self.chain_piece: capture_moves}
-            return {}
+            if not is_capture:
+                return {}
+            # Zincir sırasında da en fazla taş alan devam hamleleri geçerlidir
+            capture_moves = [m for m in moves if m['captured']]
+            best_len = 0
+            scored = []
+            for m in capture_moves:
+                ln = self.get_max_capture_chain(self.board, r, c, m)
+                scored.append((m, ln))
+                if ln > best_len:
+                    best_len = ln
+            keep = [m for (m, ln) in scored if ln == best_len]
+            return {self.chain_piece: keep}
 
-        # Tüm taşları kontrol et
+        # Tüm taşların hamlelerini topla (almalar ve normal hamleler ayrı)
+        all_captures = {}  # {(r, c): [capture moves]}
+        all_quiets = {}    # {(r, c): [quiet moves]}
         for r in range(8):
             for c in range(8):
                 piece = self.board[r][c]
                 if (player == WHITE and piece > 0) or (player == BLACK and piece < 0):
-                    moves, is_capture = self.get_moves_for_piece(r, c, piece)
-                    if moves:
-                        if (r, c) not in possible_moves: possible_moves[(r, c)] = []
-                        possible_moves[(r, c)].extend(moves)
+                    moves, _ = self.get_moves_for_piece(r, c, piece)
+                    caps = [m for m in moves if m['captured']]
+                    quiets = [m for m in moves if not m['captured']]
+                    if caps:
+                        all_captures[(r, c)] = caps
+                    if quiets:
+                        all_quiets[(r, c)] = quiets
+
+        # Zorunlu alma: alma varsa yalnızca en fazla taş alan hamleleri bırak
+        if all_captures:
+            best_len = 0
+            scored = {}  # {(r, c): [(move, chain_len), ...]}
+            for pos, caps in all_captures.items():
+                r, c = pos
+                for m in caps:
+                    ln = self.get_max_capture_chain(self.board, r, c, m)
+                    scored.setdefault(pos, []).append((m, ln))
+                    if ln > best_len:
+                        best_len = ln
+            forced = {}
+            for pos, scored_moves in scored.items():
+                keep = [m for (m, ln) in scored_moves if ln == best_len]
+                if keep:
+                    forced[pos] = keep
+            self.forced_capture = True
+            return forced
 
         self.forced_capture = False
-        return possible_moves
+        return all_quiets
 
     def get_max_capture_chain(self, board, r, c, move):
         """Bir hamlenin sonucunda toplam kaç taş yenebileceğini hesaplar (DFS)."""
@@ -178,7 +209,10 @@ class TurkishDraughtsGame:
         max_future_captures = 0
         if is_next_capture:
             for next_move in next_moves:
-                # Recursive çağrı
+                # Zincir yalnızca yeme hamleleriyle devam eder; boş (quiet)
+                # kaymaları izlemek dama taşında sonsuz döngüye yol açar.
+                if not next_move['captured']:
+                    continue
                 future_len = self.get_max_capture_chain(temp_board, tr, tc, next_move)
                 if future_len > max_future_captures:
                     max_future_captures = future_len
