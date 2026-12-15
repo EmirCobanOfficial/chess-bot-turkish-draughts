@@ -11,7 +11,9 @@ const THEMES = {
 const sounds = { move: new Audio('assets/move.wav'), capture: new Audio('assets/capture.wav') };
 const $ = id => document.getElementById(id);
 
-let game, legal, selected, hint, undoStack, player, depth, aiBusy;
+let game, legal, selected, hint, undoStack, player, depth, aiBusy, vsBot;
+// Arkadaş modunda sıradaki taraf her zaman "sen"dir.
+const myTurn = () => !vsBot || game.turn === player;
 
 $('themes').innerHTML = Object.keys(THEMES).map((n, i) =>
   `<label><input type="radio" name="theme" value="${n}"${i ? '' : ' checked'}>${n}</label>`).join('');
@@ -20,13 +22,14 @@ $('setup').addEventListener('submit', e => {
   e.preventDefault();
   const f = new FormData(e.target);
   player = Number(f.get('side'));
+  vsBot = f.get('opp') === 'bot';
   depth = Number(f.get('depth'));
   const t = THEMES[f.get('theme')];
   for (const [k, v] of Object.entries({ bg: t.bg, light: t.light, dark: t.dark, 'piece-w': t.w, 'piece-b': t.b })) {
     document.documentElement.style.setProperty('--' + k, v);
   }
   // Orijinaldeki gibi ipucu ve geri alma yalnızca kolay seviyede.
-  $('hint').hidden = $('undo').hidden = depth !== 1;
+  $('hint').hidden = $('undo').hidden = vsBot && depth !== 1;
   $('setup').hidden = true;
   $('play').hidden = false;
   start();
@@ -40,7 +43,7 @@ $('undo').onclick = () => {
   refresh();
 };
 $('hint').onclick = () => {
-  if (aiBusy || game.winner || game.turn !== player) return;
+  if (aiBusy || game.winner || !myTurn()) return;
   hint = bestMove(game, 3);
   render();
 };
@@ -54,13 +57,13 @@ function start() {
 
 // Hamleden sonra durumu yeniden hesaplar; sıra yapay zekâdaysa onu oynatır.
 function refresh() {
-  selected = game.chainPiece && game.turn === player ? game.chainPiece.join(',') : null; // zincir devam ediyor
+  selected = game.chainPiece && myTurn() ? game.chainPiece.join(',') : null; // zincir devam ediyor
   hint = null;
   legal = getAllLegalMoves(game);
   if (!game.winner && !Object.keys(legal).length) game.winner = game.turn === WHITE ? BLACK : WHITE;
   render();
   if (game.winner) return showOver();
-  if (game.turn !== player) {
+  if (!myTurn()) {
     aiBusy = true;
     render();
     setTimeout(() => { // "Düşünüyor..." görünsün diye kısa bekleme
@@ -81,7 +84,7 @@ function play(start, move) {
 }
 
 function onSquare(r, c) {
-  if (aiBusy || game.winner || game.turn !== player) return;
+  if (aiBusy || game.winner || !myTurn()) return;
   const k = `${r},${c}`;
   if (legal[k]) { selected = k; render(); return; }
   const mv = selected && legal[selected].find(m => m.to[0] === r && m.to[1] === c);
@@ -115,11 +118,11 @@ function render() {
   }
 
   $('status').textContent = game.winner ? 'Oyun bitti'
-    : 'Sıra: ' + (game.turn === WHITE ? 'Beyaz' : 'Siyah') + (game.turn === player ? ' (sen)' : '');
+    : 'Sıra: ' + (game.turn === WHITE ? 'Beyaz' : 'Siyah') + (vsBot && game.turn === player ? ' (sen)' : '');
   const note = $('note');
   note.className = 'note';
   if (aiBusy) note.textContent = 'Düşünüyor...';
-  else if (game.turn === player && isForcedCapture(legal)) { note.textContent = 'ZORUNLU ALMA!'; note.className = 'note warn'; }
+  else if (myTurn() && isForcedCapture(legal)) { note.textContent = 'ZORUNLU ALMA!'; note.className = 'note warn'; }
   else note.textContent = '';
 
   let w = 0, b = 0;

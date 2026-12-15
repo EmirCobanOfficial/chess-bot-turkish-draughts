@@ -11,8 +11,9 @@
   <main>
     <form id="setup" class="setup">
       <h1>Türk Daması</h1>
-      <details>
-        <summary>Kurallar</summary>
+      <details open>
+        <summary>Nasıl oynanır?</summary>
+        <p>Taşına tıkla, sonra mavi noktalı kareye tıkla. Birden fazla taş alabiliyorsan aynı taşla devam et.</p>
         <ol>
           <li>Taşlar ileri, sağa ve sola bir kare hareket eder.</li>
           <li>Geriye doğru hareket yapılamaz (dama hariç).</li>
@@ -22,11 +23,15 @@
           <li>Rakibin tüm taşlarını alan veya onu hamlesiz bırakan kazanır.</li>
         </ol>
       </details>
-      <fieldset><legend>Taraf</legend><div class="choices">
+      <fieldset><legend>Mod</legend><div class="choices">
+        <label><input type="radio" name="opp" value="bot" checked>Bota karşı oyna</label>
+        <label><input type="radio" name="opp" value="friend">Arkadaşımla oyna</label>
+      </div></fieldset>
+      <fieldset class="bot-only"><legend>Taraf</legend><div class="choices">
         <label><input type="radio" name="side" value="1" checked>Beyaz</label>
         <label><input type="radio" name="side" value="-1">Siyah</label>
       </div></fieldset>
-      <fieldset><legend>Zorluk</legend><div class="choices">
+      <fieldset class="bot-only"><legend>Zorluk</legend><div class="choices">
         <label><input type="radio" name="depth" value="1" checked>Kolay</label>
         <label><input type="radio" name="depth" value="3">Orta</label>
         <label><input type="radio" name="depth" value="5">Zor</label>

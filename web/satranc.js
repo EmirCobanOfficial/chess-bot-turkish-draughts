@@ -15,26 +15,43 @@ const $ = id => document.getElementById(id);
 // Stockfish çapraz kaynaktan Worker olarak yüklenemez; blob worker içinde importScripts ile yüklenir.
 const engine = new Worker(URL.createObjectURL(new Blob([`importScripts(${JSON.stringify(STOCKFISH_URL)});`], { type: 'text/javascript' })));
 let engineReady = false, staleResults = 0, searching = false;
+let searchKind = 'play'; // 'play': Stockfish'in kendi hamlesi, 'analyze': Analiz düğmesi
+let analysis = null;     // { fen, score, mate, best, done }
+const ANALYZE_MS = 1500;
 engine.onerror = () => { $('note').textContent = 'Stockfish yüklenemedi. Sayfayı yenileyin.'; };
 engine.onmessage = e => {
   const line = String(e.data);
   if (line === 'readyok') { engineReady = true; if (!$('play').hidden) { render(); maybeEngineMove(); } }
+  if (searchKind === 'analyze' && !staleResults && analysis && line.startsWith('info')) {
+    const sc = line.match(/ score (cp|mate) (-?\d+)/), pv = line.match(/ pv (\S+)/);
+    if (sc) { analysis.mate = sc[1] === 'mate' ? Number(sc[2]) : null; analysis.score = Number(sc[2]); }
+    if (pv) analysis.best = pv[1];
+    return;
+  }
   if (!line.startsWith('bestmove')) return;
-  if (staleResults) { staleResults--; return; } // yeni oyundan önce başlamış aramanın sonucu
+  if (staleResults) { staleResults--; return; } // durdurulmuş eski aramanın sonucu
   searching = false;
   const uci = line.split(' ')[1];
+  if (searchKind === 'analyze') {
+    if (analysis && uci && uci !== '(none)') analysis.best = uci;
+    if (analysis) analysis.done = true;
+    render();
+    maybeEngineMove();
+    return;
+  }
   if (!uci || uci === '(none)' || over) return;
   doMove({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
 };
 engine.postMessage('uci');
 engine.postMessage('isready');
 
-let chess, player, thinkMs, clocks, lastTick, timer, selected, over;
+let chess, player, vsEngine, thinkMs, clocks, lastTick, timer, selected, over;
 
 $('setup').addEventListener('submit', e => {
   e.preventDefault();
   const f = new FormData(e.target);
   player = f.get('side');
+  vsEngine = f.get('opp') === 'engine';
   thinkMs = Number(f.get('think'));
   clocks = { base: Number(f.get('time')) * 1000 };
   $('setup').hidden = true;
@@ -42,6 +59,15 @@ $('setup').addEventListener('submit', e => {
   start();
 });
 $('menu').onclick = () => { stopSearch(); clearInterval(timer); $('play').hidden = true; $('setup').hidden = false; };
+$('analyze').onclick = () => {
+  if (over || !engineReady || searching) return;
+  searchKind = 'analyze';
+  searching = true;
+  analysis = { fen: chess.fen(), score: null, mate: null, best: null, done: false };
+  engine.postMessage('position fen ' + analysis.fen);
+  engine.postMessage('go movetime ' + ANALYZE_MS);
+  render();
+};
 $('restart').onclick = $('again').onclick = () => { $('over').close(); start(); };
 
 function stopSearch() {
@@ -52,6 +78,7 @@ function start() {
   stopSearch();
   chess = new Chess();
   selected = null;
+  analysis = null;
   over = false;
   clocks.w = clocks.b = clocks.base;
   lastTick = performance.now();
@@ -63,7 +90,7 @@ function start() {
 }
 
 function tick() {
-  if (over) return;
+  if (over || !vsEngine) return; // iki kişilik modda saat yok
   const now = performance.now();
   clocks[chess.turn()] -= now - lastTick;
   lastTick = now;
@@ -75,7 +102,8 @@ function tick() {
 }
 
 function maybeEngineMove() {
-  if (over || !engineReady || searching || chess.turn() === player) return;
+  if (!vsEngine || over || !engineReady || searching || chess.turn() === player) return;
+  searchKind = 'play';
   searching = true;
   engine.postMessage('position fen ' + chess.fen());
   engine.postMessage('go movetime ' + thinkMs);
@@ -83,6 +111,7 @@ function maybeEngineMove() {
 }
 
 function doMove(m) {
+  if (searchKind === 'analyze') stopSearch(); // pozisyon değişti, analiz geçersiz
   const mv = chess.move(m);
   selected = null;
   const s = sounds[chess.inCheck() ? 'check' : mv.captured ? 'capture' : 'move'];
@@ -106,9 +135,9 @@ function finish(text, why) {
 }
 
 function onSquare(sq) {
-  if (over || chess.turn() !== player) return;
+  if (over || (vsEngine && chess.turn() !== player)) return;
   const piece = chess.get(sq);
-  if (piece && piece.color === player) { selected = sq; render(); return; }
+  if (piece && piece.color === chess.turn()) { selected = sq; render(); return; }
   if (!selected) return;
   // Orijinaldeki gibi terfi her zaman vezire.
   const ok = chess.moves({ square: selected, verbose: true }).some(m => m.to === sq);
@@ -124,6 +153,7 @@ function renderClocks() {
     const el = $(id);
     el.innerHTML = `<small>${c === 'w' ? 'Beyaz' : 'Siyah'}${c === player ? ' (sen)' : ' (Stockfish)'}</small><span>${fmt(clocks[c])}</span>`;
     el.classList.toggle('active', !over && chess.turn() === c);
+    el.hidden = !vsEngine;
   }
 }
 
@@ -132,6 +162,8 @@ function render() {
   const flip = player === 'b';
   const last = chess.history({ verbose: true }).at(-1);
   const targets = new Set(selected ? chess.moves({ square: selected, verbose: true }).map(m => m.to) : []);
+  const shown = analysis && analysis.fen === chess.fen() ? analysis : null;
+  const best = shown && shown.best ? [shown.best.slice(0, 2), shown.best.slice(2, 4)] : [];
   const checkSq = chess.inCheck() ? chess.findPiece({ type: 'k', color: chess.turn() })[0] : null;
   const board = $('board');
   board.textContent = '';
@@ -142,7 +174,7 @@ function render() {
     el.type = 'button';
     el.className = 'sq' + ((row + col) % 2 ? ' dark' : '') +
       (last && (last.from === sq || last.to === sq) ? ' last' : '') + (selected === sq ? ' sel' : '') +
-      (targets.has(sq) ? ' target' : '') + (checkSq === sq ? ' check' : '');
+      (targets.has(sq) ? ' target' : '') + (checkSq === sq ? ' check' : '') + (best.includes(sq) ? ' hint' : '');
     el.setAttribute('aria-label', `${sq} ${p ? (p.color === 'w' ? 'beyaz ' : 'siyah ') + NAMES[p.type] : 'boş'}`);
     if (p) el.innerHTML = `<img src="${img(p.color, p.type)}" alt="">`;
     if (row === 7) el.insertAdjacentHTML('beforeend', `<span class="coord f">${files[f]}</span>`);
@@ -158,7 +190,11 @@ function render() {
   $('capTop').innerHTML = missing(player);   // rakibin aldıkları
   $('capBottom').innerHTML = missing(opp);   // senin aldıkların
 
-  $('status').textContent = over ? 'Oyun bitti' : chess.turn() === player ? 'Sıra sende' : 'Stockfish düşünüyor...';
+  const side = chess.turn() === 'w' ? 'Beyaz' : 'Siyah';
+  $('status').textContent = over ? 'Oyun bitti' : !vsEngine ? `Sıra: ${side}`
+    : chess.turn() === player ? 'Sıra sende' : 'Stockfish düşünüyor...';
+  $('analysis').innerHTML = shown ? analysisText(shown) : '';
+  $('analyze').disabled = over || !engineReady || searching;
   const note = $('note');
   if (!engineReady) note.textContent = 'Stockfish yükleniyor...';
   else note.textContent = chess.inCheck() && !over ? 'Şah!' : '';
@@ -173,4 +209,21 @@ function render() {
   }
   ol.scrollTop = ol.scrollHeight;
   renderClocks();
+}
+
+// Stockfish puanı sıradaki tarafa göredir; beyazın açısına çevrilip gösterilir.
+function analysisText(a) {
+  if (!a.done && !a.best) return '<p class="note">Analiz ediliyor...</p>';
+  const turn = new Chess(a.fen).turn();
+  let san = a.best;
+  try { san = new Chess(a.fen).move({ from: a.best.slice(0, 2), to: a.best.slice(2, 4), promotion: a.best[4] }).san; } catch {}
+  let evalText = '';
+  if (a.mate !== null) {
+    const winner = (a.mate > 0) === (turn === 'w') ? 'Beyaz' : 'Siyah';
+    evalText = `${winner} ${Math.abs(a.mate)} hamlede mat eder`;
+  } else if (a.score !== null) {
+    const white = (turn === 'w' ? a.score : -a.score) / 100;
+    evalText = `${white > 0 ? '+' : ''}${white.toFixed(2)} (+ beyaz önde, − siyah önde)`;
+  }
+  return `<p><strong>En iyi hamle:</strong> ${san}${a.done ? '' : ' …'}<br><strong>Değerlendirme:</strong> ${evalText}</p>`;
 }
