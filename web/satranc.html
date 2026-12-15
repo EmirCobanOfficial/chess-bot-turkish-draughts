@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Satranç — Stockfish</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top"><a class="home" href="./">← Oyunlar</a><span>Satranç</span></header>
+  <main>
+    <form id="setup" class="setup">
+      <h1>Satranç</h1>
+      <p class="lead">Rakip: tarayıcıda çalışan Stockfish motoru.</p>
+      <fieldset><legend>Taraf</legend><div class="choices">
+        <label><input type="radio" name="side" value="w" checked>Beyaz</label>
+        <label><input type="radio" name="side" value="b">Siyah</label>
+      </div></fieldset>
+      <fieldset><legend>Zorluk (motorun düşünme süresi)</legend><div class="choices">
+        <label><input type="radio" name="think" value="100" checked>Kolay</label>
+        <label><input type="radio" name="think" value="1000">Orta</label>
+        <label><input type="radio" name="think" value="3000">Zor</label>
+      </div></fieldset>
+      <fieldset><legend>Süre</legend><div class="choices">
+        <label><input type="radio" name="time" value="60">1 dk</label>
+        <label><input type="radio" name="time" value="300" checked>5 dk</label>
+        <label><input type="radio" name="time" value="600">10 dk</label>
+        <label><input type="radio" name="time" value="1800">30 dk</label>
+      </div></fieldset>
+      <button class="primary" type="submit">Başla</button>
+    </form>
+
+    <section id="play" class="game" hidden>
+      <div id="board" class="board" role="grid" aria-label="Satranç tahtası"></div>
+      <aside class="panel">
+        <div id="clockTop" class="clock"></div>
+        <div id="capTop" class="captured"></div>
+        <div id="status" class="status" aria-live="polite"></div>
+        <div id="note" class="note" aria-live="polite"></div>
+        <ol id="history" class="history"></ol>
+        <div id="capBottom" class="captured"></div>
+        <div id="clockBottom" class="clock"></div>
+        <div class="row">
+          <button id="restart" type="button">Yeni Oyun</button>
+          <button id="menu" type="button">Menü</button>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <dialog id="over">
+    <h2 id="overText"></h2>
+    <p id="overWhy"></p>
+    <button id="again" class="primary" type="button">Yeniden Başlat</button>
+  </dialog>
+
+  <footer>Motor: <a href="https://github.com/niklasf/stockfish.js">stockfish.js</a> (GPL-3.0) · Kurallar: <a href="https://github.com/jhlywa/chess.js">chess.js</a></footer>
+  <script type="module" src="satranc.js"></script>
+</body>
+</html>

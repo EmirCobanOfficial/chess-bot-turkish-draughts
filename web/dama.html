@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Türk Daması</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top"><a class="home" href="./">← Oyunlar</a><span>Türk Daması</span></header>
+  <main>
+    <form id="setup" class="setup">
+      <h1>Türk Daması</h1>
+      <details>
+        <summary>Kurallar</summary>
+        <ol>
+          <li>Taşlar ileri, sağa ve sola bir kare hareket eder.</li>
+          <li>Geriye doğru hareket yapılamaz (dama hariç).</li>
+          <li>Rakip taşın arkası boşsa üzerinden atlayarak yenir. Alma zorunludur; en çok taş alan hamle oynanır.</li>
+          <li>Son satıra ulaşan taş dama olur.</li>
+          <li>Dama, kale gibi düz çizgide istediği kadar ilerler.</li>
+          <li>Rakibin tüm taşlarını alan veya onu hamlesiz bırakan kazanır.</li>
+        </ol>
+      </details>
+      <fieldset><legend>Taraf</legend><div class="choices">
+        <label><input type="radio" name="side" value="1" checked>Beyaz</label>
+        <label><input type="radio" name="side" value="-1">Siyah</label>
+      </div></fieldset>
+      <fieldset><legend>Zorluk</legend><div class="choices">
+        <label><input type="radio" name="depth" value="1" checked>Kolay</label>
+        <label><input type="radio" name="depth" value="3">Orta</label>
+        <label><input type="radio" name="depth" value="5">Zor</label>
+      </div></fieldset>
+      <fieldset><legend>Tema</legend><div class="choices" id="themes"></div></fieldset>
+      <button class="primary" type="submit">Başla</button>
+    </form>
+
+    <section id="play" class="game" hidden>
+      <div id="board" class="board" role="grid" aria-label="Dama tahtası"></div>
+      <aside class="panel">
+        <div id="status" class="status" aria-live="polite"></div>
+        <div id="note" class="note" aria-live="polite"></div>
+        <h2>Alınan taşlar</h2>
+        <div id="capW" class="captured" aria-label="Beyazın aldıkları"></div>
+        <div id="capB" class="captured" aria-label="Siyahın aldıkları"></div>
+        <div class="row">
+          <button id="hint" type="button">İpucu</button>
+          <button id="undo" type="button">Geri Al</button>
+          <button id="restart" type="button">Yeni Oyun</button>
+          <button id="menu" type="button">Menü</button>
+        </div>
+        <ol id="history" class="history"></ol>
+      </aside>
+    </section>
+  </main>
+
+  <dialog id="over">
+    <h2 id="overText"></h2>
+    <p id="overMoves"></p>
+    <button id="again" class="primary" type="button">Yeniden Başlat</button>
+  </dialog>
+
+  <script type="module" src="dama.js"></script>
+</body>
+</html>

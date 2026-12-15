@@ -6,6 +6,16 @@ Bu proje, Python ve Pygame kütüphanesi kullanılarak geliştirilmiş iki ana s
 ![Python](https://img.shields.io/badge/python-3.x-yellow.svg)
 ![Pygame](https://img.shields.io/badge/pygame-2.x-green.svg)
 
+## 🌐 Tarayıcıda Oyna
+
+Kurulum gerektirmeden: **https://emircobanofficial.github.io/chess-bot-turkish-draughts/**
+
+Web sürümü `web/` klasöründedir ve `main` dalına her push'ta GitHub Actions ile GitHub Pages'e yayınlanır.
+- **Türk Daması:** `web/dama-engine.js`, `turkish_draughts.py` motorunun JS portudur. `node tests/dama_parity.test.mjs` iki motorun aynı yasal hamleleri ürettiğini doğrular.
+- **Satranç:** Kurallar [chess.js](https://github.com/jhlywa/chess.js), motor tarayıcıda çalışan [stockfish.js](https://github.com/niklasf/stockfish.js) (GPL-3.0, CDN'den yüklenir).
+
+Yerelde denemek için: `mkdir _site && cp -r web/. assets screenshots _site/ && python -m http.server -d _site`
+
 ## 📂 Proje İçeriği
 
 ### 1. Satranç Analiz Sistemi (`gui_analysis.py`)
