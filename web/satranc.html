@@ -11,21 +11,29 @@
   <main>
     <form id="setup" class="setup">
       <h1>Satranç</h1>
-      <p class="lead">Rakip: tarayıcıda çalışan Stockfish motoru.</p>
-      <fieldset><legend>Rakip</legend><div class="choices">
-        <label><input type="radio" name="opp" value="engine" checked>Stockfish</label>
-        <label><input type="radio" name="opp" value="none">Yok (iki tarafı ben oynarım)</label>
+      <details open>
+        <summary>Nasıl oynanır?</summary>
+        <ol>
+          <li>Taşına tıkla, sonra mavi noktalı kareye tıkla. Piyon son sıraya varınca vezir olur.</li>
+          <li><b>Bota karşı:</b> rakip Stockfish. Süren biterse kaybedersin.</li>
+          <li><b>Arkadaşımla:</b> iki taraf aynı ekrandan sırayla oynar, süre yok.</li>
+          <li><b>Analiz</b> düğmesi o anki en iyi hamleyi ve kimin önde olduğunu gösterir.</li>
+        </ol>
+      </details>
+      <fieldset><legend>Mod</legend><div class="choices">
+        <label><input type="radio" name="opp" value="engine" checked>Bota karşı oyna</label>
+        <label><input type="radio" name="opp" value="none">Arkadaşımla oyna</label>
       </div></fieldset>
-      <fieldset><legend>Taraf (tahta yönü)</legend><div class="choices">
+      <fieldset><legend>Taraf (tahtada altta olan)</legend><div class="choices">
         <label><input type="radio" name="side" value="w" checked>Beyaz</label>
         <label><input type="radio" name="side" value="b">Siyah</label>
       </div></fieldset>
-      <fieldset><legend>Zorluk (motorun düşünme süresi)</legend><div class="choices">
+      <fieldset class="bot-only"><legend>Zorluk (motorun düşünme süresi)</legend><div class="choices">
         <label><input type="radio" name="think" value="100" checked>Kolay</label>
         <label><input type="radio" name="think" value="1000">Orta</label>
         <label><input type="radio" name="think" value="3000">Zor</label>
       </div></fieldset>
-      <fieldset><legend>Süre</legend><div class="choices">
+      <fieldset class="bot-only"><legend>Süre</legend><div class="choices">
         <label><input type="radio" name="time" value="60">1 dk</label>
         <label><input type="radio" name="time" value="300" checked>5 dk</label>
         <label><input type="radio" name="time" value="600">10 dk</label>
