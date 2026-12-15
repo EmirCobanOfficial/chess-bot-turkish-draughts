@@ -12,7 +12,11 @@
     <form id="setup" class="setup">
       <h1>Satranç</h1>
       <p class="lead">Rakip: tarayıcıda çalışan Stockfish motoru.</p>
-      <fieldset><legend>Taraf</legend><div class="choices">
+      <fieldset><legend>Rakip</legend><div class="choices">
+        <label><input type="radio" name="opp" value="engine" checked>Stockfish</label>
+        <label><input type="radio" name="opp" value="none">Yok (iki tarafı ben oynarım)</label>
+      </div></fieldset>
+      <fieldset><legend>Taraf (tahta yönü)</legend><div class="choices">
         <label><input type="radio" name="side" value="w" checked>Beyaz</label>
         <label><input type="radio" name="side" value="b">Siyah</label>
       </div></fieldset>
@@ -37,10 +41,12 @@
         <div id="capTop" class="captured"></div>
         <div id="status" class="status" aria-live="polite"></div>
         <div id="note" class="note" aria-live="polite"></div>
+        <div id="analysis" aria-live="polite"></div>
         <ol id="history" class="history"></ol>
         <div id="capBottom" class="captured"></div>
         <div id="clockBottom" class="clock"></div>
         <div class="row">
+          <button id="analyze" type="button">Analiz</button>
           <button id="restart" type="button">Yeni Oyun</button>
           <button id="menu" type="button">Menü</button>
         </div>
